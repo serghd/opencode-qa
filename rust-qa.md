@@ -431,3 +431,21 @@ for msg in rx {
     println!("got {msg}");
 }
 ```
+
+## What is the difference between `const`, `static`, and `let`?
+`let` binds a value on the stack (or wherever the value lives) at runtime and its value is computed each time the binding executes. `const` declares a compile-time constant: it is inlined at every use site, must have a type annotation and a constant expression, has no fixed memory address, and cannot be mutated. `static` declares a single global value with a fixed memory address for the whole program lifetime; it must be initialized with a constant expression and, to mutate it, requires `unsafe` and synchronization such as `Mutex` or atomics.
+
+```rust
+const MAX: u32 = 100;                 // inlined, no address
+static GREETING: &str = "hello";      // single global, has an address
+static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+fn main() {
+    let x = 5;                        // runtime local binding
+    let x = x + MAX;                  // shadowing allowed
+    println!("{GREETING} {x}");
+    COUNTER.fetch_add(1, Ordering::SeqCst);
+}
+```
+
+Use `const` for magic numbers and compile-time values, `static` for global state or large shared data that must not be copied at each use, and `let` for ordinary local variables.
