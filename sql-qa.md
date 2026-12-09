@@ -200,3 +200,49 @@ WHERE o.status = 'shipped';
 SELECT * FROM active_customer_orders
 WHERE order_date >= '2025-01-01';
 ```
+
+## What is database normalization and why does it matter?
+
+Normalization organizes columns and tables to reduce redundancy and prevent update anomalies. The first three normal forms are the most common:
+
+- **1NF**: each column holds a single atomic value; no repeating groups or arrays in a cell.
+- **2NF**: in 1NF and every non-key column depends on the whole primary key, not just part of a composite key.
+- **3NF**: in 2NF and no non-key column depends transitively on another non-key column.
+
+Denormalization (intentionally duplicating data) is sometimes used to speed up reads, at the cost of extra write work and consistency risk.
+
+```sql
+-- Unnormalized: course list stuffed into one column (violates 1NF)
+CREATE TABLE students_bad (
+    id INT PRIMARY KEY,
+    name VARCHAR(100),
+    courses VARCHAR(255)   -- 'Math,Physics,Chemistry'
+);
+
+-- Normalized: separate table, one row per enrollment
+CREATE TABLE students (
+    id INT PRIMARY KEY,
+    name VARCHAR(100)
+);
+CREATE TABLE enrollments (
+    student_id INT REFERENCES students(id),
+    course_id  INT REFERENCES courses(id),
+    PRIMARY KEY (student_id, course_id)
+);
+```
+
+## What is the difference between `PRIMARY KEY`, `UNIQUE`, and `FOREIGN KEY`?
+
+- `PRIMARY KEY` uniquely identifies each row: implies `UNIQUE` and `NOT NULL`, and a table can have only one.
+- `UNIQUE` enforces uniqueness but allows `NULL` (often multiple) and a table can have many unique constraints.
+- `FOREIGN KEY` enforces referential integrity: values must exist in the referenced table's key (or be `NULL`), and it defines `ON DELETE`/`ON UPDATE` behavior.
+
+```sql
+CREATE TABLE orders (
+    id          INT PRIMARY KEY,               -- unique + not null, one per table
+    order_no    VARCHAR(20) UNIQUE,            -- unique, but can be NULL
+    customer_id INT NOT NULL,
+    FOREIGN KEY (customer_id) REFERENCES customers(id)
+        ON DELETE CASCADE                      -- delete orders when customer is removed
+);
+```
