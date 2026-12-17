@@ -246,3 +246,30 @@ CREATE TABLE orders (
         ON DELETE CASCADE                      -- delete orders when customer is removed
 );
 ```
+
+## What is the difference between `ROW_NUMBER()`, `RANK()`, and `DENSE_RANK()`?
+
+These are window functions that assign an integer to each row within a partition, but they handle ties differently. `ROW_NUMBER()` assigns a unique sequential number to every row, breaking ties arbitrarily. `RANK()` gives tied rows the same rank and then leaves gaps in the numbering for the skipped positions. `DENSE_RANK()` gives tied rows the same rank without leaving any gaps.
+
+```sql
+SELECT name, salary,
+       ROW_NUMBER() OVER (ORDER BY salary DESC) AS row_num,
+       RANK()       OVER (ORDER BY salary DESC) AS rank_with_gaps,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_rank
+FROM employees;
+```
+
+For salaries ordered as 100, 90, 90, and 80, the three functions produce `1, 2, 3, 4`, `1, 2, 2, 4`, and `1, 2, 2, 3` respectively.
+
+## What are the ACID properties of a transaction?
+
+A transaction is a sequence of SQL statements treated as a single unit of work. ACID describes the guarantees it provides: **Atomicity** means all statements succeed or none are applied, **Consistency** means the database moves from one valid state to another, **Isolation** means concurrently running transactions do not see each other's uncommitted changes, and **Durability** means committed changes survive a crash or power loss.
+
+```sql
+BEGIN;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;
+```
+
+If either update fails, `ROLLBACK` undoes the entire transaction, leaving both balances unchanged. This is what makes a money transfer between two accounts safe.
