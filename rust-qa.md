@@ -449,3 +449,46 @@ fn main() {
 ```
 
 Use `const` for magic numbers and compile-time values, `static` for global state or large shared data that must not be copied at each use, and `let` for ordinary local variables.
+
+## What is the difference between `Copy` and `Clone`?
+- `Copy` is a marker trait for types whose values can be duplicated by a simple bitwise copy. Assignment and passing to functions implicitly copy the value instead of moving it. Types like integers, `bool`, `char`, and tuples of `Copy` types implement `Copy`. A type can be `Copy` only if all its fields are `Copy` and it does not implement `Drop`.
+- `Clone` is an explicit trait that defines `clone()` for creating a duplicate. It may be cheap or expensive (e.g., deep-copying a `String` or `Vec`). Any type can implement `Clone`, including ones that own heap resources.
+
+```rust
+#[derive(Copy, Clone)]
+struct Point { x: i32, y: i32 }
+
+fn main() {
+    let a = Point { x: 1, y: 2 };
+    let b = a;        // Copy: a is still valid
+    println!("{} {}", a.x, b.x);
+
+    let s1 = String::from("hello");
+    let s2 = s1.clone(); // explicit, deep copy
+    println!("{} {}", s1, s2);
+}
+```
+
+## What are associated types in traits?
+Associated types define a placeholder type inside a trait that each implementor specifies. They are useful when a trait has one natural "output" type per implementation, keeping signatures cleaner than generic type parameters. Unlike generics (`Trait<T>`), you cannot implement the same trait multiple times for different associated types on one concrete type.
+
+```rust
+trait IteratorLike {
+    type Item;
+    fn next(&mut self) -> Option<Self::Item>;
+}
+
+struct Counter { n: u32 }
+
+impl IteratorLike for Counter {
+    type Item = u32;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.n += 1;
+        Some(self.n)
+    }
+}
+
+fn collect_two<T: IteratorLike<Item = u32>>(it: &mut T) -> Vec<u32> {
+    vec![it.next().unwrap(), it.next().unwrap()]
+}
+```
